@@ -2,7 +2,6 @@
 local NH=_G.NoodleNH
 local CFG=NH.CFG
 local flags=NH.flags
-local T=NH.Theme
 local inst=NH.inst
 local gui=NH.gui
 
@@ -144,7 +143,6 @@ local function updateESP()
 	end
 end
 
--- hitbox visualizer
 local hitboxes={}
 local function hitboxLoop()
 	while flags.hitbox do
@@ -178,7 +176,6 @@ local function hitboxLoop()
 	for k in pairs(hitboxes) do hitboxes[k]=nil end
 end
 
--- damage counter
 local dmg={total=0,kills=0,prev={}}
 local dmgRunning=false
 local function updateDmgLabel()
@@ -222,7 +219,6 @@ NH.ensureDamageLoop=function()
 	end)
 end
 
--- units tab
 local UNIT_WORDS={"soldier","troop","unit","knight","archer","guardsman","guard","ranger"}
 NH.updateUnits=function()
 	local counts,total={},0
@@ -257,10 +253,9 @@ NH.updateUnits=function()
 	end
 end
 
--- loops
 task.spawn(function()
 	while true do
-		task.wait(0.25)
+		task.wait(NH.visualInterval or 0.25)
 		if flags.playerEsp or flags.enemyEsp or flags.npcEsp or flags.chestEsp or flags.resourceEsp then
 			pcall(updateESP)
 		elseif visFolder.Visible then
