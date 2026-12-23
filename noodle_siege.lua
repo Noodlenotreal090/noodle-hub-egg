@@ -8,15 +8,19 @@ local CFG = {
 	MoveDelay = 0.15,
 	AttackDelay = 0.15,
 	AfkEvery = 40,
+	PromptRange = 14,
+	BuildEvery = 2.5,
 }
 
 local antiAfkOn = false
 local giftEspOn = false
 local collectOn = false
+local campEspOn = false
+local promptsOn = false
+local buildOn = false
 local attackOn = false
-local giftCache = {}
-local lastGiftScan = 0
-local giftTags = {}
+local scanCaches = {}
+local espTags = {}
 
 -- ===== KEYS (loaded from keys.txt) =====
 local keys = {}
@@ -61,14 +65,15 @@ local function walkTo(pos, timeout, isActive)
 end
 
 local function anyActive()
-	return antiAfkOn or giftEspOn or collectOn or attackOn
+	return antiAfkOn or giftEspOn or collectOn or campEspOn or promptsOn or buildOn or attackOn
 end
 
-local function scanGifts()
-	if os.clock() - lastGiftScan < 2 then return giftCache end
+local function scanNamed(keyword)
+	local c = scanCaches[keyword]
+	if c and os.clock() - c.at < 2 then return c.list end
 	local out, seen = {}, {}
 	for _, d in ipairs(workspace:GetDescendants()) do
-		if (d:IsA("BasePart") or d:IsA("Model")) and d.Name:lower():find("gift") then
+		if (d:IsA("BasePart") or d:IsA("Model")) and d.Name:lower():find(keyword) then
 			local part = d:IsA("BasePart") and d or d:FindFirstChildWhichIsA("BasePart", true)
 			if part and not seen[part] then
 				seen[part] = true
@@ -76,8 +81,7 @@ local function scanGifts()
 			end
 		end
 	end
-	giftCache = out
-	lastGiftScan = os.clock()
+	scanCaches[keyword] = { list = out, at = os.clock() }
 	return out
 end
 
@@ -98,7 +102,6 @@ local function corner(parent, radius)
 	return c
 end
 
--- key screen
 local keyScreen = Instance.new("Frame")
 keyScreen.Size = UDim2.fromOffset(260, 190)
 keyScreen.Position = UDim2.new(0.5, -130, 0.5, -95)
@@ -163,7 +166,6 @@ keyBtn.TextSize = 15
 keyBtn.Parent = keyScreen
 corner(keyBtn, 10)
 
--- main ui
 local toggleBtn = Instance.new("TextButton")
 toggleBtn.Size = UDim2.fromOffset(130, 42)
 toggleBtn.Position = UDim2.new(1, -150, 1, -110)
@@ -177,8 +179,8 @@ toggleBtn.Parent = gui
 corner(toggleBtn, 12)
 
 local panel = Instance.new("Frame")
-panel.Size = UDim2.fromOffset(230, 282)
-panel.Position = UDim2.new(0.5, -115, 0.5, -141)
+panel.Size = UDim2.fromOffset(230, 424)
+panel.Position = UDim2.new(0.5, -115, 0.5, -212)
 panel.BackgroundColor3 = Color3.fromRGB(24, 24, 30)
 panel.Visible = false
 panel.Parent = gui
@@ -235,10 +237,13 @@ local function mkBtn(text, y)
 	return b
 end
 
-local afkBtn = mkBtn("Anti AFK: OFF", 72)
-local espBtn = mkBtn("Gift ESP: OFF", 120)
-local collectBtn = mkBtn("Gift Collector: OFF", 168)
-local attackBtn = mkBtn("Auto Attack: OFF", 216)
+local afkBtn = mkBtn("Anti AFK: OFF", 68)
+local espBtn = mkBtn("Gift ESP: OFF", 116)
+local collectBtn = mkBtn("Gift Collector: OFF", 164)
+local campBtn = mkBtn("Camp ESP: OFF", 212)
+local promptBtn = mkBtn("Auto Prompts: OFF", 260)
+local buildBtn = mkBtn("Auto Build: OFF", 308)
+local attackBtn = mkBtn("Auto Attack: OFF", 356)
 
 local function setBtn(b, name, on)
 	b.Text = name .. (on and ": ON" or ": OFF")
@@ -249,7 +254,6 @@ local function setStatus(t)
 	status.Text = t
 end
 
--- drag
 local dragging, dragStart, startPos = false, nil, nil
 titleBar.InputBegan:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1
@@ -313,10 +317,11 @@ pcall(function()
 	end
 end)
 
--- ===== ANTI AFK =====
+-- ===== VIRTUAL USER =====
 local VU = nil
 pcall(function() VU = game:GetService("VirtualUser") end)
 
+-- ===== ANTI AFK =====
 local function afkLoop()
 	while antiAfkOn do
 		if VU then
@@ -337,61 +342,77 @@ afkBtn.Activated:Connect(function()
 	if antiAfkOn then task.spawn(afkLoop) end
 end)
 
--- ===== GIFT ESP =====
-local function clearGiftTags()
-	for _, tag in pairs(giftTags) do
+-- ===== ESP (gifts and camps) =====
+local function clearTags(keyword)
+	local tags = espTags[keyword]
+	if not tags then return end
+	for _, tag in pairs(tags) do
 		if tag and tag.Parent then tag:Destroy() end
 	end
-	giftTags = {}
+	espTags[keyword] = nil
 end
 
-local function espLoop()
-	while giftEspOn do
-		local _, hrp = getChar()
-		local seen = {}
-		for _, g in ipairs(scanGifts()) do
-			local part = g.part
-			if part.Parent then
-				seen[part] = true
-				local dist = hrp and math.floor((part.Position - hrp.Position).Magnitude) or 0
-				local tag = giftTags[part]
-				if not tag or not tag.Parent then
-					local bb = Instance.new("BillboardGui")
-					bb.Size = UDim2.fromOffset(90, 22)
-					bb.AlwaysOnTop = true
-					bb.Adornee = part
-					bb.Parent = part
-					local lbl = Instance.new("TextLabel")
-					lbl.Size = UDim2.fromScale(1, 1)
-					lbl.BackgroundTransparency = 1
-					lbl.TextColor3 = Color3.fromRGB(120, 220, 255)
-					lbl.Font = Enum.Font.GothamBold
-					lbl.TextSize = 13
-					lbl.TextStrokeTransparency = 0.3
-					lbl.Text = "GIFT"
-					lbl.Parent = bb
-					giftTags[part] = bb
-					tag = bb
+local function spawnEspLoop(keyword, label, color, isOn)
+	task.spawn(function()
+		while isOn() do
+			espTags[keyword] = espTags[keyword] or {}
+			local tags = espTags[keyword]
+			local _, hrp = getChar()
+			local seen = {}
+			for _, g in ipairs(scanNamed(keyword)) do
+				local part = g.part
+				if part.Parent then
+					seen[part] = true
+					local dist = hrp and math.floor((part.Position - hrp.Position).Magnitude) or 0
+					local tag = tags[part]
+					if not tag or not tag.Parent then
+						local bb = Instance.new("BillboardGui")
+						bb.Size = UDim2.fromOffset(90, 22)
+						bb.AlwaysOnTop = true
+						bb.Adornee = part
+						bb.Parent = part
+						local lbl = Instance.new("TextLabel")
+						lbl.Size = UDim2.fromScale(1, 1)
+						lbl.BackgroundTransparency = 1
+						lbl.TextColor3 = color
+						lbl.Font = Enum.Font.GothamBold
+						lbl.TextSize = 13
+						lbl.TextStrokeTransparency = 0.3
+						lbl.Text = label
+						lbl.Parent = bb
+						tags[part] = bb
+						tag = bb
+					end
+					local lbl = tag:FindFirstChildOfClass("TextLabel")
+					if lbl then lbl.Text = label .. " " .. dist .. "m" end
 				end
-				local lbl = tag:FindFirstChildOfClass("TextLabel")
-				if lbl then lbl.Text = "GIFT " .. dist .. "m" end
 			end
-		end
-		for part, tag in pairs(giftTags) do
-			if not seen[part] then
-				if tag.Parent then tag:Destroy() end
-				giftTags[part] = nil
+			for part, tag in pairs(tags) do
+				if not seen[part] then
+					if tag.Parent then tag:Destroy() end
+					tags[part] = nil
+				end
 			end
+			task.wait(0.5)
 		end
-		task.wait(0.5)
-	end
-	clearGiftTags()
+		clearTags(keyword)
+	end)
 end
 
 espBtn.Activated:Connect(function()
 	giftEspOn = not giftEspOn
 	setBtn(espBtn, "Gift ESP", giftEspOn)
-	if giftEspOn then task.spawn(espLoop) end
+	if giftEspOn then
+		spawnEspLoop("gift", "GIFT", Color3.fromRGB(120, 220, 255), function() return giftEspOn end)
+	end
+end)
+
+campBtn.Activated:Connect(function()
+	campEspOn = not campEspOn
+	setBtn(campBtn, "Camp ESP", campEspOn)
+	if campEspOn then
+		spawnEspLoop("camp", "CAMP", Color3.fromRGB(255, 170, 90), function() return campEspOn end)
+	end
 end)
 
 -- ===== GIFT COLLECTOR =====
@@ -400,7 +421,7 @@ local function collectLoop()
 		local _, hrp = getChar()
 		if hrp then
 			local best, bd
-			for _, g in ipairs(scanGifts()) do
+			for _, g in ipairs(scanNamed("gift")) do
 				if g.part.Parent then
 					local d = (g.part.Position - hrp.Position).Magnitude
 					if not bd or d < bd then
@@ -434,6 +455,89 @@ collectBtn.Activated:Connect(function()
 	if collectOn then task.spawn(collectLoop) end
 end)
 
+-- ===== AUTO PROMPTS =====
+local PROMPT_WORDS = { "gift", "camp", "capture", "chest", "gate", "portal", "reward" }
+
+local function promptLoop()
+	while promptsOn do
+		local _, hrp = getChar()
+		if hrp then
+			for _, d in ipairs(workspace:GetDescendants()) do
+				if d:IsA("ProximityPrompt") and d.Enabled and d.Parent and d.Parent:IsA("BasePart") then
+					local part = d.Parent
+					if (part.Position - hrp.Position).Magnitude <= CFG.PromptRange then
+						local anc = part
+						local ok = false
+						for _ = 1, 3 do
+							if anc then
+								local n = anc.Name:lower()
+								for _, w in ipairs(PROMPT_WORDS) do
+									if n:find(w) then ok = true break end
+								end
+								if ok then break end
+								anc = anc.Parent
+							end
+						end
+						if ok then
+							pcall(function() fireproximityprompt(d, 1) end)
+						end
+					end
+				end
+			end
+			setStatus("Auto Prompts running")
+		end
+		task.wait(0.5)
+	end
+	if not anyActive() then setStatus("Idle") end
+end
+
+promptBtn.Activated:Connect(function()
+	promptsOn = not promptsOn
+	setBtn(promptBtn, "Auto Prompts", promptsOn)
+	if promptsOn then task.spawn(promptLoop) end
+end)
+
+-- ===== AUTO BUILD / RECRUIT =====
+local BUILD_WORDS = { "build", "upgrade", "recruit", "buy", "train" }
+
+local function buildLoop()
+	local fs = nil
+	pcall(function() fs = firesignal end)
+	while buildOn do
+		if not fs then
+			setStatus("Auto Build needs firesignal")
+			task.wait(2)
+		else
+			local n = 0
+			pcall(function()
+				local pg = LP:FindFirstChild("PlayerGui")
+				if not pg then return end
+				for _, d in ipairs(pg:GetDescendants()) do
+					if d:IsA("TextButton") and d.Visible and d.Active then
+						local t = (d.Text or ""):lower()
+						for _, w in ipairs(BUILD_WORDS) do
+							if t:find(w) then
+								pcall(function() fs(d.Activated) end)
+								n = n + 1
+								break
+							end
+						end
+					end
+				end
+			end)
+			setStatus("Auto Build pressed " .. n .. " buttons")
+			task.wait(CFG.BuildEvery)
+		end
+	end
+	if not anyActive() then setStatus("Idle") end
+end
+
+buildBtn.Activated:Connect(function()
+	buildOn = not buildOn
+	setBtn(buildBtn, "Auto Build", buildOn)
+	if buildOn then task.spawn(buildLoop) end
+end)
+
 -- ===== AUTO ATTACK =====
 local function attackLoop()
 	while attackOn do
@@ -462,11 +566,18 @@ _G.NoodleSiegeStop = function()
 	antiAfkOn = false
 	giftEspOn = false
 	collectOn = false
+	campEspOn = false
+	promptsOn = false
+	buildOn = false
 	attackOn = false
-	clearGiftTags()
+	clearTags("gift")
+	clearTags("camp")
 	setBtn(afkBtn, "Anti AFK", false)
 	setBtn(espBtn, "Gift ESP", false)
 	setBtn(collectBtn, "Gift Collector", false)
+	setBtn(campBtn, "Camp ESP", false)
+	setBtn(promptBtn, "Auto Prompts", false)
+	setBtn(buildBtn, "Auto Build", false)
 	setBtn(attackBtn, "Auto Attack", false)
 	setStatus("Idle")
 end
