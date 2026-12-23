@@ -72,6 +72,7 @@ local function clearVisuals()
 	for k,tr in pairs(trItems) do tr:Destroy() trItems[k]=nil end
 	visFolder.Visible=false
 end
+NH.clearVisuals=clearVisuals
 
 local function updateESP()
 	local cam=workspace.CurrentCamera
@@ -262,7 +263,6 @@ task.spawn(function()
 		task.wait(0.25)
 		if flags.playerEsp or flags.enemyEsp or flags.npcEsp or flags.chestEsp or flags.resourceEsp then
 			pcall(updateESP)
-		elseif visFolder.Visible or #Object and false then
 		elseif visFolder.Visible then
 			pcall(clearVisuals)
 		end
@@ -270,7 +270,6 @@ task.spawn(function()
 end)
 
 NH.hitboxLoop=hitboxLoop
--- hook hitbox into setFeature
 local oldSet=NH.setFeature
 NH.setFeature=function(id,on)
 	if id=="hitbox" then
