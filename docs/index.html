@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Noodle Hub - Get a Key</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 20% 10%, #2a1e5c 0%, #14141c 45%, #0c0c11 100%);
+    font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+    color: #f0f0f6; padding: 24px;
+  }
+  .card {
+    width: 100%; max-width: 460px; padding: 36px 30px; border-radius: 22px;
+    background: linear-gradient(160deg, #1d1d27, #131319);
+    border: 1px solid #34344480; box-shadow: 0 24px 60px #00000080;
+    text-align: center;
+  }
+  .logo {
+    width: 68px; height: 68px; margin: 0 auto 16px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 34px;
+    background: linear-gradient(135deg, #7c5cff, #408cff);
+    box-shadow: 0 10px 30px #7c5cff60;
+  }
+  h1 { font-size: 26px; letter-spacing: 0.3px; }
+  .sub { color: #9494a6; font-size: 14px; margin-top: 6px; margin-bottom: 26px; }
+  .btn {
+    width: 100%; padding: 16px; border: 0; border-radius: 14px; cursor: pointer;
+    font-size: 16px; font-weight: 700; color: #fff;
+    background: linear-gradient(90deg, #7c5cff, #408cff);
+    box-shadow: 0 10px 26px #7c5cff50; transition: transform .12s, box-shadow .12s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 14px 32px #7c5cff70; }
+  .btn:active { transform: scale(0.98); }
+  .key-box {
+    margin-top: 22px; padding: 20px 16px; border-radius: 14px;
+    background: #22222e; border: 1px dashed #4a4a66; display: none;
+  }
+  .key-box.show { display: block; animation: pop .25s ease; }
+  @keyframes pop { from { transform: scale(.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .label { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: #9494a6; margin-bottom: 10px; }
+  .key {
+    font-family: 'Consolas', 'Courier New', monospace; font-size: 24px; font-weight: 700;
+    color: #b9a8ff; letter-spacing: 1px; word-break: break-all; user-select: all;
+  }
+  .copy {
+    margin-top: 14px; padding: 10px 18px; border-radius: 10px; border: 1px solid #4a4a66;
+    background: transparent; color: #f0f0f6; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .copy:hover { background: #2e2e3e; }
+  .note { margin-top: 22px; font-size: 12px; color: #77778c; line-height: 1.6; }
+  .toast {
+    position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: #2e2e3e; border: 1px solid #4a4a66; padding: 12px 22px; border-radius: 12px;
+    font-size: 13px; transition: transform .25s ease; z-index: 10;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">&#127836;</div>
+    <h1>Noodle Hub</h1>
+    <p class="sub">Get a free key for Noodle Hub: Siege A Kingdom</p>
+    <button class="btn" id="genBtn">Get a Key</button>
+    <div class="key-box" id="keyBox">
+      <div class="label">Your key</div>
+      <div class="key" id="keyText"></div>
+      <button class="copy" id="copyBtn">Copy key</button>
+    </div>
+    <p class="note">Paste this key in the Noodle Hub key box in game.<br>Each click makes a new working key.</p>
+  </div>
+  <div class="toast" id="toast">Key copied</div>
+<script>
+  var ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+  function randChar() {
+    return ALPHA[Math.floor(Math.random() * ALPHA.length)];
+  }
+
+  function checksum(chars) {
+    var v = [];
+    for (var i = 0; i < 4; i++) v.push(ALPHA.indexOf(chars[i]));
+    var h = (v[0] * 7 + v[1] * 11 + v[2] * 13 + v[3] * 17) % 32;
+    var out = "";
+    for (var j = 0; j < 4; j++) {
+      h = (h * 5 + v[j] + 9 + j * 3) % 32;
+      out += ALPHA[h];
+    }
+    return out;
+  }
+
+  function makeKey() {
+    var body = "";
+    for (var i = 0; i < 4; i++) body += randChar();
+    return "NOODLE-" + body + "-" + checksum(body);
+  }
+
+  var genBtn = document.getElementById("genBtn");
+  var keyBox = document.getElementById("keyBox");
+  var keyText = document.getElementById("keyText");
+  var copyBtn = document.getElementById("copyBtn");
+  var toast = document.getElementById("toast");
+
+  genBtn.addEventListener("click", function () {
+    keyText.textContent = makeKey();
+    keyBox.classList.remove("show");
+    void keyBox.offsetWidth;
+    keyBox.classList.add("show");
+    genBtn.textContent = "Get another Key";
+  });
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    setTimeout(function () { toast.classList.remove("show"); }, 1600);
+  }
+
+  copyBtn.addEventListener("click", function () {
+    var text = keyText.textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { showToast("Key copied"); }, function () { fallbackCopy(text); });
+    } else {
+      fallbackCopy(text);
+    }
+  });
+
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); showToast("Key copied"); } catch (e) { showToast("Select the key and copy it"); }
+    document.body.removeChild(ta);
+  }
+</script>
+</body>
+</html>
