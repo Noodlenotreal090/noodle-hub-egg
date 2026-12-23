@@ -1,5 +1,5 @@
 -- Noodle Hub: Siege A Kingdom
--- Redesigned GUI v2.0
+-- Redesigned GUI v2.1
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -281,7 +281,7 @@ inst("TextLabel", {
 
 inst("TextLabel", {
 	Size = UDim2.fromOffset(40, 16), Position = UDim2.fromOffset(144, 16),
-	BackgroundTransparency = 1, Text = "v2.0", TextColor3 = Theme.dim,
+	BackgroundTransparency = 1, Text = "v2.1", TextColor3 = Theme.dim,
 	Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left,
 }, titleBar)
 
@@ -300,21 +300,18 @@ end
 local minBtn = makeWinBtn("-", -38)
 local closeBtn = makeWinBtn("x", -70)
 
--- sidebar
 local sidebar = inst("Frame", {
 	Size = UDim2.new(0, 136, 1, -58), Position = UDim2.fromOffset(8, 50),
 	BackgroundTransparency = 1,
 }, window)
 inst("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, sidebar)
 
--- content host
 local contentHost = inst("Frame", {
 	Size = UDim2.new(1, -152, 1, -62), Position = UDim2.fromOffset(150, 50),
 	BackgroundTransparency = 1,
 	ClipsDescendants = true,
 }, window)
 
--- status bar
 local statusDot = inst("Frame", {
 	Size = UDim2.fromOffset(6, 6), Position = UDim2.new(0, 152, 1, -12), AnchorPoint = Vector2.new(0, 0.5),
 	BackgroundColor3 = Theme.accent, BorderSizePixel = 0,
@@ -596,11 +593,13 @@ end
 local tabMain = makeTab()
 local tabBuild = makeTab()
 local tabCombat = makeTab()
+local tabUnits = makeTab()
 local tabSettings = makeTab()
 
 addSection(tabMain, "General")
 addSection(tabBuild, "Kingdom")
 addSection(tabCombat, "Army and combat")
+addSection(tabUnits, "Your units")
 addSection(tabSettings, "Tuning")
 
 -- ===== MAIN TAB =====
@@ -637,6 +636,99 @@ addToggle(tabCombat, "attack", "Auto Attack", "Repeats a click for melee combat"
 	setFeature("attack", v)
 end)
 
+-- ===== UNITS TAB =====
+local unitsTotalLabel
+local unitsListLabel
+do
+	local card = inst("Frame", {
+		Size = UDim2.new(1, -8, 0, 88), LayoutOrder = nextOrder(),
+		BackgroundColor3 = Theme.card, BorderSizePixel = 0,
+	}, tabUnits)
+	addCorner(card, 12)
+
+	inst("TextLabel", {
+		Size = UDim2.new(1, -28, 0, 16), Position = UDim2.fromOffset(14, 12),
+		BackgroundTransparency = 1, Text = "Units on the map", TextColor3 = Theme.dim,
+		Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left,
+	}, card)
+
+	unitsTotalLabel = inst("TextLabel", {
+		Size = UDim2.new(1, -28, 0, 36), Position = UDim2.fromOffset(14, 32),
+		BackgroundTransparency = 1, Text = "0", TextColor3 = Theme.text,
+		Font = Enum.Font.GothamBold, TextSize = 28, TextXAlignment = Enum.TextXAlignment.Left,
+	}, card)
+
+	inst("TextLabel", {
+		Size = UDim2.new(1, -28, 0, 14), Position = UDim2.fromOffset(14, 66),
+		BackgroundTransparency = 1, Text = "Refresh every 2s while this tab is open", TextColor3 = Theme.dim,
+		Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left,
+	}, card)
+
+	local listCard = inst("Frame", {
+		Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = nextOrder(), BackgroundColor3 = Theme.card, BorderSizePixel = 0,
+	}, tabUnits)
+	addCorner(listCard, 12)
+	inst("UIPadding", {
+		PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12),
+		PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14),
+	}, listCard)
+	inst("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, listCard)
+
+	unitsListLabel = inst("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1, Text = "No units found yet", TextColor3 = Theme.dim,
+		Font = Enum.Font.Gotham, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true,
+	}, listCard)
+end
+
+local UNIT_WORDS = { "soldier", "troop", "unit", "knight", "archer", "guardsman", "guard", "ranger" }
+
+local function updateUnits()
+	local counts, total = {}, 0
+	for _, d in ipairs(workspace:GetDescendants()) do
+		if d:IsA("Humanoid") and d.Parent and d.Parent:IsA("Model") then
+			local model = d.Parent
+			if not Players:GetPlayerFromCharacter(model) then
+				local n = model.Name:lower()
+				for _, w in ipairs(UNIT_WORDS) do
+					if n:find(w) then
+						counts[model.Name] = (counts[model.Name] or 0) + 1
+						total = total + 1
+						break
+					end
+				end
+			end
+		end
+	end
+
+	unitsTotalLabel.Text = tostring(total)
+	local lines = {}
+	for name, c in pairs(counts) do
+		table.insert(lines, name .. ": " .. c)
+	end
+	table.sort(lines)
+
+	local hud = getGui("ArmyHUD")
+	if hud then
+		local shown = 0
+		for _, d in ipairs(hud:GetDescendants()) do
+			if shown >= 14 then break end
+			if d:IsA("TextLabel") and d.Text and d.Text:match("%d") then
+				shown = shown + 1
+				table.insert(lines, "HUD " .. d.Name .. ": " .. d.Text)
+			end
+		end
+	end
+
+	if #lines == 0 then
+		unitsListLabel.Text = "No units found yet. Counts show up when your army is on the map."
+	else
+		unitsListLabel.Text = table.concat(lines, "\n")
+	end
+end
+
 -- ===== SETTINGS TAB =====
 addSlider(tabSettings, "Prompt range", 6, 24, CFG.PromptRange, 1, " m", function(v)
 	CFG.PromptRange = v
@@ -663,20 +755,27 @@ local tabDefs = {
 	{ id = "main", label = "Main", icon = "\u{25C8}" },
 	{ id = "build", label = "Build", icon = "\u{25B2}" },
 	{ id = "combat", label = "Combat", icon = "\u{2694}" },
+	{ id = "units", label = "Units", icon = "\u{25A4}" },
 	{ id = "settings", label = "Settings", icon = "\u{2699}" },
 }
-local tabFrames = { main = tabMain, build = tabBuild, combat = tabCombat, settings = tabSettings }
+local tabFrames = {
+	main = tabMain, build = tabBuild, combat = tabCombat,
+	units = tabUnits, settings = tabSettings,
+}
 
 local function selectTab(id)
 	for tid, b in pairs(tabButtons) do
 		local active = tid == id
-		tween(b, 0.18, {
+		tween(b, 18, {
 			BackgroundTransparency = active and 0 or 1,
 			BackgroundColor3 = Theme.card,
 		})
 		local bar = b:FindFirstChild("Bar")
 		if bar then bar.Visible = active end
 		if tabFrames[tid] then tabFrames[tid].Visible = active end
+	end
+	if id == "units" then
+		pcall(updateUnits)
 	end
 end
 
@@ -719,6 +818,16 @@ for i, def in ipairs(tabDefs) do
 	tabButtons[def.id] = b
 end
 selectTab("main")
+
+-- units refresh loop
+task.spawn(function()
+	while true do
+		task.wait(2)
+		if tabUnits.Visible then
+			pcall(updateUnits)
+		end
+	end
+end)
 
 -- ===== FEATURE LOGIC =====
 local VU = nil
@@ -1081,4 +1190,4 @@ _G.NoodleSiegeStop = function()
 	updateStatusDot()
 end
 
-print("Noodle Hub: Siege v2.0 loaded")
+print("Noodle Hub: Siege v2.1 loaded")
