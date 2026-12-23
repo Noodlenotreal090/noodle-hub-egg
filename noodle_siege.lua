@@ -1,10 +1,11 @@
 -- Noodle Hub: Siege A Kingdom
--- Redesigned GUI v2.2
+-- Redesigned GUI v2.3
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local LP = Players.LocalPlayer
 local KEY_URL = "https://raw.githubusercontent.com/Noodlenotreal090/noodle-hub-egg/main/keys.txt"
+local KEY_SITE = "https://noodlenotreal090.github.io/noodle-hub-egg/"
 
 local CFG = {
 	MoveDelay = 0.15,
@@ -52,10 +53,38 @@ pcall(function()
 	end
 end)
 
+-- Keys made by the website: NOODLE-XXXX-XXXX (last 4 are a check code)
+local ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+local function idxOf(ch)
+	local p = ALPHA:find(ch, 1, true)
+	if not p then return -1 end
+	return p - 1
+end
+
+local function verifyGeneratedKey(k)
+	local a, b = k:match("^NOODLE%-(%w%w%w%w)%-(%w%w%w%w)$")
+	if not a then return false end
+	local v = {}
+	for i = 1, 4 do
+		local idx = idxOf(a:sub(i, i))
+		if idx < 0 then return false end
+		v[i] = idx
+	end
+	local h = (v[1] * 7 + v[2] * 11 + v[3] * 13 + v[4] * 17) % 32
+	local out = ""
+	for i = 1, 4 do
+		h = (h * 5 + v[i] + 9 + (i - 1) * 3) % 32
+		out = out .. ALPHA:sub(h + 1, h + 1)
+	end
+	return out == b
+end
+
 local function checkKey(text)
 	local clean = tostring(text or ""):upper():gsub("%s", "")
 	if clean == "" then return false end
-	return keys[clean] == true
+	if keys[clean] then return true end
+	return verifyGeneratedKey(clean)
 end
 
 -- ===== HELPERS =====
@@ -195,7 +224,7 @@ end
 
 -- ===== KEY SCREEN =====
 local keyScreen = inst("Frame", {
-	Size = UDim2.fromOffset(320, 224),
+	Size = UDim2.fromOffset(320, 272),
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
 	BackgroundColor3 = Theme.panel,
@@ -243,19 +272,35 @@ addStroke(keyBox, Theme.stroke, 1, 0.5)
 inst("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, keyBox)
 
 local keyMsg = inst("TextLabel", {
-	Size = UDim2.new(1, -36, 0, 16), Position = UDim2.fromOffset(18, 142),
+	Size = UDim2.new(1, -36, 0, 16), Position = UDim2.fromOffset(18, 140),
 	BackgroundTransparency = 1, Text = "", TextColor3 = Color3.fromRGB(240, 110, 110),
 	Font = Enum.Font.Gotham, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
 }, keyScreen)
 
 local keyBtn = inst("TextButton", {
-	Size = UDim2.new(1, -36, 0, 40), Position = UDim2.fromOffset(18, 164),
+	Size = UDim2.new(1, -36, 0, 38), Position = UDim2.fromOffset(18, 158),
 	BackgroundColor3 = Color3.fromRGB(255, 255, 255), BorderSizePixel = 0,
 	Text = "Unlock", TextColor3 = Theme.text, Font = Enum.Font.GothamBold, TextSize = 15,
 	AutoButtonColor = false,
 }, keyScreen)
 addCorner(keyBtn, 12)
 addGradient(keyBtn, Theme.accent, Theme.accent2, 0)
+
+local getKeyBtn = inst("TextButton", {
+	Size = UDim2.new(1, -36, 0, 34), Position = UDim2.fromOffset(18, 204),
+	BackgroundColor3 = Theme.card, BorderSizePixel = 0,
+	Text = "Get a Key", TextColor3 = Theme.text, Font = Enum.Font.GothamBold, TextSize = 13,
+	AutoButtonColor = false,
+}, keyScreen)
+addCorner(getKeyBtn, 10)
+addStroke(getKeyBtn, Theme.stroke, 1, 0.3)
+
+local keySiteLabel = inst("TextLabel", {
+	Size = UDim2.new(1, -36, 0, 16), Position = UDim2.fromOffset(18, 246),
+	BackgroundTransparency = 1, Text = KEY_SITE, TextColor3 = Theme.dim,
+	Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center,
+	TextTruncate = Enum.TextTruncate.AtEnd,
+}, keyScreen)
 
 -- ===== TOGGLE BUTTON (with icon) =====
 local fab = inst("TextButton", {
@@ -316,7 +361,7 @@ inst("TextLabel", {
 
 inst("TextLabel", {
 	Size = UDim2.fromOffset(40, 16), Position = UDim2.fromOffset(150, 16),
-	BackgroundTransparency = 1, Text = "v2.2", TextColor3 = Theme.dim,
+	BackgroundTransparency = 1, Text = "v2.3", TextColor3 = Theme.dim,
 	Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left,
 }, titleBar)
 
@@ -1120,7 +1165,6 @@ local function openWindow()
 	window.Visible = true
 	window.Size = UDim2.fromOffset(WIN_W - 34, WIN_H - 24)
 	tween(window, 0.2, { Size = UDim2.fromOffset(WIN_W, WIN_H) }, Enum.EasingStyle.Back)
-	tween(fab, 0.15, { BackgroundColor3 = Color3.fromRGB(255, 255, 255) })
 end
 
 local function closeWindow()
@@ -1200,11 +1244,11 @@ local function unlockHub()
 end
 
 local function tryKey()
-	local text = keyBox.Text
-	if checkKey(text) then
+	if checkKey(keyBox.Text) then
 		keyMsg.Text = ""
 		unlockHub()
 	else
+		keyMsg.TextColor3 = Color3.fromRGB(240, 110, 110)
 		keyMsg.Text = "Wrong key. Try again."
 	end
 end
@@ -1218,6 +1262,30 @@ end)
 
 keyBtn.MouseEnter:Connect(function() tween(keyBtn, 0.12, { BackgroundColor3 = Color3.fromRGB(236, 236, 240) }) end)
 keyBtn.MouseLeave:Connect(function() tween(keyBtn, 0.12, { BackgroundColor3 = Color3.fromRGB(255, 255, 255) }) end)
+
+local function openKeySite()
+	local copied = false
+	pcall(function()
+		setclipboard(KEY_SITE)
+		copied = true
+	end)
+	keyMsg.TextColor3 = Color3.fromRGB(80, 220, 140)
+	if copied then
+		keyMsg.Text = "Link copied. Open it in your browser."
+	else
+		keyMsg.Text = "Open this link in your browser."
+	end
+end
+
+getKeyBtn.Activated:Connect(openKeySite)
+getKeyBtn.MouseEnter:Connect(function()
+	tween(getKeyBtn, 0.12, { BackgroundColor3 = Theme.cardHover })
+	getKeyBtn.TextColor3 = Theme.accent
+end)
+getKeyBtn.MouseLeave:Connect(function()
+	tween(getKeyBtn, 0.12, { BackgroundColor3 = Theme.card })
+	getKeyBtn.TextColor3 = Theme.text
+end)
 
 local unlockedBefore = false
 pcall(function()
@@ -1240,4 +1308,4 @@ _G.NoodleSiegeStop = function()
 	updateStatusDot()
 end
 
-print("Noodle Hub: Siege v2.2 loaded")
+print("Noodle Hub: Siege v2.3 loaded")
