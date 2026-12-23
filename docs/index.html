@@ -13,7 +13,7 @@
     color: #f0f0f6; padding: 24px;
   }
   .card {
-    width: 100%; max-width: 460px; padding: 36px 30px; border-radius: 22px;
+    width: 100%; max-width: 480px; padding: 34px 28px; border-radius: 22px;
     background: linear-gradient(160deg, #1d1d27, #131319);
     border: 1px solid #34344480; box-shadow: 0 24px 60px #00000080;
     text-align: center;
@@ -25,7 +25,16 @@
     box-shadow: 0 10px 30px #7c5cff60;
   }
   h1 { font-size: 26px; letter-spacing: 0.3px; }
-  .sub { color: #9494a6; font-size: 14px; margin-top: 6px; margin-bottom: 26px; }
+  h2 { font-size: 18px; margin-bottom: 14px; }
+  .sub { color: #9494a6; font-size: 14px; margin-top: 6px; margin-bottom: 22px; }
+  .label { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: #9494a6; margin-bottom: 10px; text-align: left; }
+  .durations { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 20px; }
+  .dur {
+    padding: 11px 6px; border-radius: 10px; border: 1px solid #3a3a52; background: #20202c;
+    color: #c8c8d8; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .12s;
+  }
+  .dur:hover { background: #2a2a3a; color: #fff; }
+  .dur.active { background: linear-gradient(135deg, #7c5cff, #408cff); color: #fff; border-color: transparent; box-shadow: 0 6px 18px #7c5cff50; }
   .btn {
     width: 100%; padding: 16px; border: 0; border-radius: 14px; cursor: pointer;
     font-size: 16px; font-weight: 700; color: #fff;
@@ -35,22 +44,44 @@
   .btn:hover { transform: translateY(-2px); box-shadow: 0 14px 32px #7c5cff70; }
   .btn:active { transform: scale(0.98); }
   .key-box {
-    margin-top: 22px; padding: 20px 16px; border-radius: 14px;
+    margin-top: 22px; padding: 18px 16px; border-radius: 14px;
     background: #22222e; border: 1px dashed #4a4a66; display: none;
   }
   .key-box.show { display: block; animation: pop .25s ease; }
   @keyframes pop { from { transform: scale(.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  .label { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: #9494a6; margin-bottom: 10px; }
   .key {
-    font-family: 'Consolas', 'Courier New', monospace; font-size: 24px; font-weight: 700;
+    font-family: 'Consolas', 'Courier New', monospace; font-size: 23px; font-weight: 700;
     color: #b9a8ff; letter-spacing: 1px; word-break: break-all; user-select: all;
   }
+  .expiry { margin-top: 10px; font-size: 12px; color: #9494a6; line-height: 1.5; }
   .copy {
     margin-top: 14px; padding: 10px 18px; border-radius: 10px; border: 1px solid #4a4a66;
     background: transparent; color: #f0f0f6; font-size: 13px; font-weight: 600; cursor: pointer;
   }
   .copy:hover { background: #2e2e3e; }
-  .note { margin-top: 22px; font-size: 12px; color: #77778c; line-height: 1.6; }
+  .note { margin-top: 18px; font-size: 12px; color: #77778c; line-height: 1.6; }
+  .owner-link { margin-top: 14px; font-size: 12px; color: #7c5cff; cursor: pointer; background: none; border: 0; }
+  .owner-panel { display: none; margin-top: 24px; border-top: 1px solid #34344480; padding-top: 22px; text-align: left; }
+  .owner-panel.show { display: block; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .badge.on { background: #1e4d38; color: #7ef0b3; }
+  .badge.off { background: #4d1e1e; color: #f08c8c; }
+  .row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px; border-radius: 10px; background: #22222e; margin-bottom: 8px;
+  }
+  .row .k { font-family: 'Consolas', monospace; font-size: 12px; color: #b9a8ff; word-break: break-all; }
+  .row .t { font-size: 11px; color: #9494a6; margin-top: 4px; }
+  .empty { font-size: 12px; color: #77778c; }
+  .owner-input { display: flex; gap: 8px; margin-bottom: 12px; }
+  .owner-input input {
+    flex: 1; padding: 11px 12px; border-radius: 10px; border: 1px solid #3a3a52;
+    background: #20202c; color: #fff; font-size: 13px; outline: none;
+  }
+  .owner-input button {
+    padding: 11px 16px; border-radius: 10px; border: 0; cursor: pointer;
+    background: #7c5cff; color: #fff; font-weight: 700; font-size: 13px;
+  }
   .toast {
     position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(80px);
     background: #2e2e3e; border: 1px solid #4a4a66; padding: 12px 22px; border-radius: 12px;
@@ -63,53 +94,150 @@
   <div class="card">
     <div class="logo">&#127836;</div>
     <h1>Noodle Hub</h1>
-    <p class="sub">Get a free key for Noodle Hub: Siege A Kingdom</p>
+    <p class="sub">Get a key for Noodle Hub: Siege A Kingdom</p>
+
+    <div class="label">Choose your time</div>
+    <div class="durations" id="durations"></div>
+
     <button class="btn" id="genBtn">Get a Key</button>
     <div class="key-box" id="keyBox">
-      <div class="label">Your key</div>
+      <div class="label" style="text-align:center">Your key</div>
       <div class="key" id="keyText"></div>
+      <div class="expiry" id="expiryText"></div>
       <button class="copy" id="copyBtn">Copy key</button>
     </div>
-    <p class="note">Paste this key in the Noodle Hub key box in game.<br>Each click makes a new working key.</p>
+
+    <p class="note">Paste this key in the Noodle Hub key box in game.<br>The key stops working when the time you picked runs out.</p>
+
+    <button class="owner-link" id="ownerToggle">Owner login</button>
+
+    <div class="owner-panel" id="ownerPanel">
+      <h2 id="ownerTitle">Owner panel</h2>
+      <div id="ownerBody"></div>
+    </div>
   </div>
   <div class="toast" id="toast">Key copied</div>
 <script>
   var ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  var OWNER_KEY = "NOODLE-OWNER-251-7Q9X";
+  var BASE_MIN = 29453760; // 2026-01-01 00:00 UTC in minutes
+  var SECRET = 0x1F3B;
 
-  function randChar() {
-    return ALPHA[Math.floor(Math.random() * ALPHA.length)];
+  var DURATIONS = [
+    { label: "1 hour", mins: 60 },
+    { label: "6 hours", mins: 360 },
+    { label: "1 day", mins: 1440 },
+    { label: "3 days", mins: 4320 },
+    { label: "7 days", mins: 10080 },
+    { label: "30 days", mins: 43200 }
+  ];
+  var chosen = DURATIONS[2];
+
+  function nowMin() { return Math.floor(Date.now() / 60000); }
+
+  function checksum(exp) {
+    var x = exp & 0xFFFFFF;
+    var t = Math.imul(x, 40503);
+    var c = (t ^ (x >>> 7) ^ 0x5A3C ^ SECRET) >>> 0;
+    return c & 0xFFFF;
   }
 
-  function checksum(chars) {
-    var v = [];
-    for (var i = 0; i < 4; i++) v.push(ALPHA.indexOf(chars[i]));
-    var h = (v[0] * 7 + v[1] * 11 + v[2] * 13 + v[3] * 17) % 32;
+  function encode(exp) {
+    var value = exp * 65536 + checksum(exp);
     var out = "";
-    for (var j = 0; j < 4; j++) {
-      h = (h * 5 + v[j] + 9 + j * 3) % 32;
-      out += ALPHA[h];
+    for (var i = 7; i >= 0; i--) {
+      var power = Math.pow(32, i);
+      var chunk = Math.floor(value / power) % 32;
+      out += ALPHA[chunk];
     }
     return out;
   }
 
-  function makeKey() {
-    var body = "";
-    for (var i = 0; i < 4; i++) body += randChar();
-    return "NOODLE-" + body + "-" + checksum(body);
+  function makeKey(mins) {
+    var exp = nowMin() - BASE_MIN + mins;
+    var body = encode(exp);
+    return { key: "NOODLE-" + body.slice(0, 4) + "-" + body.slice(4), exp: exp };
   }
 
+  function decodeExp(key) {
+    var m = /^NOODLE-([A-Z0-9]{4})-([A-Z0-9]{4})$/.exec(key);
+    if (!m) return null;
+    var chars = m[1] + m[2];
+    var value = 0;
+    for (var i = 0; i < 8; i++) {
+      var idx = ALPHA.indexOf(chars[i]);
+      if (idx < 0) return null;
+      value = value * 32 + idx;
+    }
+    var exp = Math.floor(value / 65536);
+    var c = value - exp * 65536;
+    if (exp <= 0 || exp >= 16777216) return null;
+    if (checksum(exp) !== c) return null;
+    return exp;
+  }
+
+  function fmtDate(exp) {
+    var d = new Date((BASE_MIN + exp) * 60000);
+    return d.toLocaleString();
+  }
+
+  function remaining(exp) {
+    var mins = exp - (nowMin() - BASE_MIN);
+    if (mins <= 0) return "Expired";
+    var days = Math.floor(mins / 1440);
+    var hours = Math.floor((mins % 1440) / 60);
+    var m = mins % 60;
+    var parts = [];
+    if (days > 0) parts.push(days + "d");
+    if (hours > 0) parts.push(hours + "h");
+    if (m > 0 || parts.length === 0) parts.push(m + "m");
+    return parts.join(" ") + " left";
+  }
+
+  function getSavedKeys() {
+    try { return JSON.parse(localStorage.getItem("noodle_keys") || "[]"); } catch (e) { return []; }
+  }
+  function setSavedKeys(list) {
+    try { localStorage.setItem("noodle_keys", JSON.stringify(list)); } catch (e) {}
+  }
+
+  var durationsEl = document.getElementById("durations");
   var genBtn = document.getElementById("genBtn");
   var keyBox = document.getElementById("keyBox");
   var keyText = document.getElementById("keyText");
+  var expiryText = document.getElementById("expiryText");
   var copyBtn = document.getElementById("copyBtn");
   var toast = document.getElementById("toast");
+  var ownerToggle = document.getElementById("ownerToggle");
+  var ownerPanel = document.getElementById("ownerPanel");
+  var ownerBody = document.getElementById("ownerBody");
+  var ownerTitle = document.getElementById("ownerTitle");
+
+  DURATIONS.forEach(function (d) {
+    var b = document.createElement("button");
+    b.className = "dur" + (d === chosen ? " active" : "");
+    b.textContent = d.label;
+    b.addEventListener("click", function () {
+      chosen = d;
+      Array.prototype.forEach.call(durationsEl.children, function (c) { c.classList.remove("active"); });
+      b.classList.add("active");
+    });
+    durationsEl.appendChild(b);
+  });
 
   genBtn.addEventListener("click", function () {
-    keyText.textContent = makeKey();
+    var made = makeKey(chosen.mins);
+    keyText.textContent = made.key;
+    expiryText.textContent = "Works for " + chosen.label + ". Stops on " + fmtDate(made.exp) + ".";
     keyBox.classList.remove("show");
     void keyBox.offsetWidth;
     keyBox.classList.add("show");
     genBtn.textContent = "Get another Key";
+
+    var list = getSavedKeys();
+    list.unshift({ key: made.key, exp: made.exp, made: Date.now() });
+    setSavedKeys(list.slice(0, 50));
+    if (isOwner()) { ownerPanel.classList.add("show"); renderOwner(); }
   });
 
   function showToast(msg) {
@@ -135,6 +263,90 @@
     try { document.execCommand("copy"); showToast("Key copied"); } catch (e) { showToast("Select the key and copy it"); }
     document.body.removeChild(ta);
   }
+
+  function isOwner() {
+    try { return localStorage.getItem("noodle_owner") === "1"; } catch (e) { return false; }
+  }
+
+  function renderOwner() {
+    if (!isOwner()) return;
+    ownerTitle.textContent = "Owner panel - this device";
+    var list = getSavedKeys();
+    ownerBody.innerHTML = "";
+    if (list.length === 0) {
+      var e = document.createElement("div");
+      e.className = "empty";
+      e.textContent = "No keys made on this device yet.";
+      ownerBody.appendChild(e);
+      return;
+    }
+    list.forEach(function (item, i) {
+      var exp = decodeExp(item.key);
+      var active = exp && (exp - (nowMin() - BASE_MIN)) > 0;
+      var row = document.createElement("div");
+      row.className = "row";
+      var left = document.createElement("div");
+      var k = document.createElement("div");
+      k.className = "k";
+      k.textContent = item.key;
+      var t = document.createElement("div");
+      t.className = "t";
+      t.textContent = exp ? remaining(exp) : "Bad key";
+      left.appendChild(k);
+      left.appendChild(t);
+      var right = document.createElement("div");
+      var badge = document.createElement("span");
+      badge.className = "badge " + (active ? "on" : "off");
+      badge.textContent = active ? "Active" : "Expired";
+      right.appendChild(badge);
+      row.appendChild(left);
+      row.appendChild(right);
+      ownerBody.appendChild(row);
+    });
+  }
+
+  function grantOwner() {
+    try { localStorage.setItem("noodle_owner", "1"); } catch (e) {}
+    ownerPanel.classList.add("show");
+    ownerToggle.style.display = "none";
+    renderOwner();
+  }
+
+  // Owner link: ?owner=NOODLE-OWNER-251-7Q9X
+  (function checkOwnerLink() {
+    var params = new URLSearchParams(location.search);
+    var code = params.get("owner");
+    if (code && code.toUpperCase().trim() === OWNER_KEY) {
+      grantOwner();
+      try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    } else if (isOwner()) {
+      grantOwner();
+    }
+  })();
+
+  ownerToggle.addEventListener("click", function () {
+    ownerPanel.classList.add("show");
+    ownerTitle.textContent = "Owner login";
+    ownerBody.innerHTML = "";
+    var wrap = document.createElement("div");
+    wrap.className = "owner-input";
+    var inp = document.createElement("input");
+    inp.placeholder = "Owner code";
+    var btn = document.createElement("button");
+    btn.textContent = "Unlock";
+    btn.addEventListener("click", function () {
+      if (inp.value.toUpperCase().trim() === OWNER_KEY) {
+        grantOwner();
+      } else {
+        showToast("Wrong owner code");
+      }
+    });
+    wrap.appendChild(inp);
+    wrap.appendChild(btn);
+    ownerBody.appendChild(wrap);
+  });
+
+  setInterval(function () { if (isOwner()) renderOwner(); }, 15000);
 </script>
 </body>
 </html>
