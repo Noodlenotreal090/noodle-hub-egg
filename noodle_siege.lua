@@ -112,7 +112,6 @@ end
 
 -- ===== THEME =====
 local Theme = {
-	bg = Color3.fromRGB(15, 15, 19),
 	panel = Color3.fromRGB(22, 22, 28),
 	card = Color3.fromRGB(30, 30, 38),
 	cardHover = Color3.fromRGB(40, 40, 52),
@@ -166,7 +165,6 @@ local gui = inst("ScreenGui", {
 	Name = "NoodleHubSiege",
 	ResetOnSpawn = false,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-	IgnoreGuiInset = false,
 }, nil)
 pcall(function() gui.Parent = game:GetService("CoreGui") end)
 if not gui.Parent then
@@ -246,7 +244,6 @@ local fab = inst("TextButton", {
 }, gui)
 addCorner(fab, 999)
 addGradient(fab, Theme.accent, Theme.accent2, 0)
-inst("UIShadow", { BlurRadius = 14, Spread = 2, Offset = Vector2.new(0, 4), Color = Color3.new(0, 0, 0), Transparency = 0.55, Parent = fab })
 
 -- ===== WINDOW =====
 local WIN_W, WIN_H = 560, 400
@@ -266,7 +263,7 @@ addGradient(window, Color3.fromRGB(25, 25, 32), Color3.fromRGB(16, 16, 21), 90)
 local winScale = inst("UIScale", { Scale = 1 }, window)
 
 local titleBar = inst("Frame", {
-	Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1, Active = true,
+	Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1,
 }, window)
 
 local titleDot = inst("Frame", {
@@ -277,13 +274,13 @@ addCorner(titleDot, 999)
 addGradient(titleDot, Theme.accent, Theme.accent2, 45)
 
 inst("TextLabel", {
-	Size = UDim2.fromOffset(140, 24), Position = UDim2.fromOffset(34, 11),
+	Size = UDim2.fromOffset(110, 24), Position = UDim2.fromOffset(34, 11),
 	BackgroundTransparency = 1, Text = "Noodle Hub", TextColor3 = Theme.text,
 	Font = Enum.Font.GothamBold, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left,
-}, titleBar).Name = "Title"
+}, titleBar)
 
-local verLabel = inst("TextLabel", {
-	Size = UDim2.fromOffset(40, 16), Position = UDim2.fromOffset(150, 16),
+inst("TextLabel", {
+	Size = UDim2.fromOffset(40, 16), Position = UDim2.fromOffset(144, 16),
 	BackgroundTransparency = 1, Text = "v2.0", TextColor3 = Theme.dim,
 	Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left,
 }, titleBar)
@@ -305,9 +302,8 @@ local closeBtn = makeWinBtn("x", -70)
 
 -- sidebar
 local sidebar = inst("Frame", {
-	Size = UDim2.fromOffset(136, 1), Position = UDim2.fromOffset(8, 50),
+	Size = UDim2.new(0, 136, 1, -58), Position = UDim2.fromOffset(8, 50),
 	BackgroundTransparency = 1,
-	Size = UDim2.new(0, 136, 1, -58),
 }, window)
 inst("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, sidebar)
 
@@ -320,16 +316,15 @@ local contentHost = inst("Frame", {
 
 -- status bar
 local statusDot = inst("Frame", {
-	Size = UDim2.fromOffset(6, 6), Position = UDim2.fromOffset(152, 0), AnchorPoint = Vector2.new(0, 0.5),
+	Size = UDim2.fromOffset(6, 6), Position = UDim2.new(0, 152, 1, -12), AnchorPoint = Vector2.new(0, 0.5),
 	BackgroundColor3 = Theme.accent, BorderSizePixel = 0,
-}, nil)
-statusDot.Parent = window
+}, window)
+
 local statusLabel = inst("TextLabel", {
 	BackgroundTransparency = 1, Text = "Idle", TextColor3 = Theme.dim, Font = Enum.Font.Gotham,
 	TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.new(1, -190, 0, 16),
 	Position = UDim2.new(0, 164, 1, -20),
 }, window)
-statusDot.Position = UDim2.new(0, 152, 1, -12)
 
 setStatus = function(text)
 	statusLabel.Text = text
@@ -348,12 +343,11 @@ end
 local toggleSet = {}
 
 local function addSection(parent, text)
-	local l = inst("TextLabel", {
+	return inst("TextLabel", {
 		Size = UDim2.new(1, -8, 0, 20), LayoutOrder = nextOrder(),
 		BackgroundTransparency = 1, Text = string.upper(text), TextColor3 = Theme.dim,
 		Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left,
 	}, parent)
-	return l
 end
 
 local function addToggle(parent, id, title, desc, initial, onChange)
@@ -430,7 +424,7 @@ local function addSlider(parent, title, min, max, value, step, suffix, onChange)
 
 	local valLabel = inst("TextLabel", {
 		Size = UDim2.fromOffset(86, 18), Position = UDim2.new(1, -100, 0, 10),
-		BackgroundTransparency = 1, Text = tostring(value) .. suffix, TextColor3 = Theme.accent,
+		BackgroundTransparency = 1, Text = "", TextColor3 = Theme.accent,
 		Font = Enum.Font.GothamBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Right,
 	}, row)
 
@@ -467,7 +461,7 @@ local function addSlider(parent, title, min, max, value, step, suffix, onChange)
 		fill.Size = UDim2.new(t, 0, 1, 0)
 		handle.Position = UDim2.new(t, 0, 0.5, -7)
 		local txt = state
-		if step and step < 1 then txt = string.format("%.2f", state) elseif step and step < 0.01 then txt = string.format("%.2f", state) end
+		if step and step < 1 then txt = string.format("%.2f", state) end
 		valLabel.Text = tostring(txt) .. (suffix or "")
 	end
 
@@ -558,9 +552,8 @@ local function addDropdown(parent, title, desc, options, value, onChange)
 			Font = Enum.Font.Gotham, TextSize = 12, AutoButtonColor = false, ZIndex = 5,
 		}, list)
 		ob.MouseEnter:Connect(function()
-			inst("Frame", {}, nil)
-			ob.BackgroundTransparency = 0.85
 			ob.BackgroundColor3 = Theme.accent
+			ob.BackgroundTransparency = 0.8
 		end)
 		ob.MouseLeave:Connect(function()
 			ob.BackgroundTransparency = 1
@@ -584,7 +577,7 @@ local function addDropdown(parent, title, desc, options, value, onChange)
 	return row
 end
 
-local function makeTab(id)
+local function makeTab()
 	local sf = inst("ScrollingFrame", {
 		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0,
 		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
@@ -600,17 +593,15 @@ local function makeTab(id)
 	return sf
 end
 
-local tabMain = makeTab("main")
-local tabBuild = makeTab("build")
-local tabCombat = makeTab("combat")
-local tabSettings = makeTab("settings")
+local tabMain = makeTab()
+local tabBuild = makeTab()
+local tabCombat = makeTab()
+local tabSettings = makeTab()
 
-local sections = {
-	main = addSection(tabMain, "General"),
-	build = addSection(tabBuild, "Kingdom"),
-	combat = addSection(tabCombat, "Army and combat"),
-	settings = addSection(tabSettings, "Tuning"),
-}
+addSection(tabMain, "General")
+addSection(tabBuild, "Kingdom")
+addSection(tabCombat, "Army and combat")
+addSection(tabSettings, "Tuning")
 
 -- ===== MAIN TAB =====
 addToggle(tabMain, "afk", "Anti AFK", "Stops the game from kicking you for being idle", false, function(v)
@@ -991,7 +982,7 @@ end
 local function closeWindow()
 	tween(window, 0.15, { Size = UDim2.fromOffset(WIN_W - 34, WIN_H - 24) }, Enum.EasingStyle.Quad)
 	task.delay(0.16, function()
-		if not window.Visible then return end
+		if window.Size ~= UDim2.fromOffset(WIN_W - 34, WIN_H - 24) then return end
 		window.Visible = false
 		window.Size = UDim2.fromOffset(WIN_W, WIN_H)
 		fab.Visible = true
