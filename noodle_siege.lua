@@ -1,5 +1,5 @@
 -- Noodle Hub: Siege A Kingdom
--- Redesigned GUI v2.1
+-- Redesigned GUI v2.2
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -28,18 +28,34 @@ pcall(function() firesignalFn = firesignal end)
 local setFeature, setStatus
 
 -- ===== KEYS =====
+local DEFAULT_KEYS = {
+	"NOODLE-2026", "MVP-EGG-251", "NOODLE-7F3K-92QX", "NOODLE-ALPHA-0001",
+	"NOODLE-BRAVO-2026", "NOODLE-KRAMUS-24", "NOODLE-SANTA-25", "NOODLE-EGGX-1337",
+	"NOODLE-GOLD-8899", "NOODLE-RIFT-4455", "NOODLE-SPIN-7766", "NOODLE-SECRET-99",
+	"NOODLE-KING-2027", "NOODLE-NEO-5150", "NOODLE-WAVE-8080", "NOODLE-LUCKY-4444",
+	"NOODLE-PRO-1010", "NOODLE-MAX-9999", "NOODLE-HUBS-3000", "NOODLE-TRD-2121",
+	"EGG-2026-NOODLE", "EGG-2026-BETA", "EGG-2026-GAMMA", "EGG-2026-OMEGA", "EGG-2026-VIP",
+}
+
 local keys = {}
+for _, k in ipairs(DEFAULT_KEYS) do
+	keys[k] = true
+end
+
 pcall(function()
 	local txt = tostring(game:HttpGet(KEY_URL))
 	for line in txt:gmatch("[^\r\n]+") do
-		if line:match("^[A-Z0-9%-]+$") then
-			keys[line] = true
+		local k = line:upper():match("^%s*([A-Z0-9%-]+)%s*$")
+		if k and #k >= 5 then
+			keys[k] = true
 		end
 	end
 end)
 
 local function checkKey(text)
-	return keys[(text or ""):upper():gsub("%s", "")] == true
+	local clean = tostring(text or ""):upper():gsub("%s", "")
+	if clean == "" then return false end
+	return keys[clean] == true
 end
 
 -- ===== HELPERS =====
@@ -190,8 +206,14 @@ addStroke(keyScreen)
 addGradient(keyScreen, Color3.fromRGB(26, 26, 34), Color3.fromRGB(17, 17, 22), 90)
 local keyScale = inst("UIScale", { Scale = 1 }, keyScreen)
 
+local keyIcon = inst("TextLabel", {
+	Size = UDim2.fromOffset(34, 34), Position = UDim2.fromOffset(18, 14),
+	BackgroundTransparency = 1, Text = "\u{1F35C}", Font = Enum.Font.SourceSansBold,
+	TextSize = 26, TextXAlignment = Enum.TextXAlignment.Center,
+}, keyScreen)
+
 inst("TextLabel", {
-	Size = UDim2.new(1, -36, 0, 30), Position = UDim2.fromOffset(18, 20),
+	Size = UDim2.new(1, -70, 0, 30), Position = UDim2.fromOffset(58, 20),
 	BackgroundTransparency = 1, Text = "Noodle Hub", TextColor3 = Theme.text,
 	Font = Enum.Font.GothamBold, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left,
 }, keyScreen)
@@ -235,15 +257,29 @@ local keyBtn = inst("TextButton", {
 addCorner(keyBtn, 12)
 addGradient(keyBtn, Theme.accent, Theme.accent2, 0)
 
--- ===== FLOATING BUTTON =====
+-- ===== TOGGLE BUTTON (with icon) =====
 local fab = inst("TextButton", {
-	Size = UDim2.fromOffset(124, 44), Position = UDim2.new(1, -144, 1, -112),
+	Name = "ToggleButton",
+	Size = UDim2.fromOffset(60, 60), Position = UDim2.new(1, -84, 1, -110),
 	BackgroundColor3 = Color3.fromRGB(255, 255, 255), BorderSizePixel = 0,
-	Text = "Noodle Hub", TextColor3 = Theme.text, Font = Enum.Font.GothamBold,
-	TextSize = 14, Visible = false, AutoButtonColor = false,
+	Text = "", Visible = false, AutoButtonColor = false,
 }, gui)
 addCorner(fab, 999)
-addGradient(fab, Theme.accent, Theme.accent2, 0)
+addGradient(fab, Theme.accent, Theme.accent2, 45)
+addStroke(fab, Color3.fromRGB(255, 255, 255), 2, 0.5)
+
+inst("TextLabel", {
+	Name = "Icon",
+	Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+	Text = "\u{1F35C}", Font = Enum.Font.SourceSansBold, TextSize = 30,
+	TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center,
+}, fab)
+
+local fabTag = inst("TextLabel", {
+	Size = UDim2.fromOffset(120, 20), Position = UDim2.new(0.5, 0, 1, 4), AnchorPoint = Vector2.new(0.5, 0),
+	BackgroundTransparency = 1, Text = "Noodle Hub", TextColor3 = Theme.text,
+	Font = Enum.Font.GothamBold, TextSize = 12, TextStrokeTransparency = 0.4,
+}, fab)
 
 -- ===== WINDOW =====
 local WIN_W, WIN_H = 560, 400
@@ -266,22 +302,21 @@ local titleBar = inst("Frame", {
 	Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1,
 }, window)
 
-local titleDot = inst("Frame", {
-	Size = UDim2.fromOffset(9, 9), Position = UDim2.fromOffset(18, 19),
-	BackgroundColor3 = Theme.accent, BorderSizePixel = 0,
+local titleIcon = inst("TextLabel", {
+	Size = UDim2.fromOffset(24, 24), Position = UDim2.fromOffset(14, 11),
+	BackgroundTransparency = 1, Text = "\u{1F35C}", Font = Enum.Font.SourceSansBold,
+	TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center,
 }, titleBar)
-addCorner(titleDot, 999)
-addGradient(titleDot, Theme.accent, Theme.accent2, 45)
 
 inst("TextLabel", {
-	Size = UDim2.fromOffset(110, 24), Position = UDim2.fromOffset(34, 11),
+	Size = UDim2.fromOffset(110, 24), Position = UDim2.fromOffset(40, 11),
 	BackgroundTransparency = 1, Text = "Noodle Hub", TextColor3 = Theme.text,
 	Font = Enum.Font.GothamBold, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left,
 }, titleBar)
 
 inst("TextLabel", {
-	Size = UDim2.fromOffset(40, 16), Position = UDim2.fromOffset(144, 16),
-	BackgroundTransparency = 1, Text = "v2.1", TextColor3 = Theme.dim,
+	Size = UDim2.fromOffset(40, 16), Position = UDim2.fromOffset(150, 16),
+	BackgroundTransparency = 1, Text = "v2.2", TextColor3 = Theme.dim,
 	Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left,
 }, titleBar)
 
@@ -766,7 +801,7 @@ local tabFrames = {
 local function selectTab(id)
 	for tid, b in pairs(tabButtons) do
 		local active = tid == id
-		tween(b, 18, {
+		tween(b, 0.18, {
 			BackgroundTransparency = active and 0 or 1,
 			BackgroundColor3 = Theme.card,
 		})
@@ -1080,25 +1115,37 @@ setFeature = function(id, on)
 	updateStatusDot()
 end
 
--- ===== WINDOW CONTROL =====
+-- ===== TOGGLE WINDOW =====
 local function openWindow()
 	window.Visible = true
 	window.Size = UDim2.fromOffset(WIN_W - 34, WIN_H - 24)
 	tween(window, 0.2, { Size = UDim2.fromOffset(WIN_W, WIN_H) }, Enum.EasingStyle.Back)
-	fab.Visible = false
+	tween(fab, 0.15, { BackgroundColor3 = Color3.fromRGB(255, 255, 255) })
 end
 
 local function closeWindow()
 	tween(window, 0.15, { Size = UDim2.fromOffset(WIN_W - 34, WIN_H - 24) }, Enum.EasingStyle.Quad)
 	task.delay(0.16, function()
-		if window.Size ~= UDim2.fromOffset(WIN_W - 34, WIN_H - 24) then return end
+		if window.Visible and window.Size ~= UDim2.fromOffset(WIN_W - 34, WIN_H - 24) then return end
 		window.Visible = false
 		window.Size = UDim2.fromOffset(WIN_W, WIN_H)
-		fab.Visible = true
 	end)
 end
 
-fab.Activated:Connect(openWindow)
+fab.Activated:Connect(function()
+	if window.Visible then
+		closeWindow()
+	else
+		openWindow()
+	end
+end)
+fab.MouseEnter:Connect(function()
+	tween(fab, 0.12, { Size = UDim2.fromOffset(66, 66) }, Enum.EasingStyle.Back)
+end)
+fab.MouseLeave:Connect(function()
+	tween(fab, 0.12, { Size = UDim2.fromOffset(60, 60) })
+end)
+
 closeBtn.Activated:Connect(closeWindow)
 minBtn.Activated:Connect(closeWindow)
 
@@ -1152,32 +1199,35 @@ local function unlockHub()
 	pcall(function() writefile("NoodleHubKey.txt", "ok") end)
 end
 
-keyBtn.Activated:Connect(function()
-	if checkKey(keyBox.Text) then
+local function tryKey()
+	local text = keyBox.Text
+	if checkKey(text) then
+		keyMsg.Text = ""
 		unlockHub()
 	else
 		keyMsg.Text = "Wrong key. Try again."
 	end
-end)
+end
 
+keyBtn.Activated:Connect(tryKey)
 keyBox.FocusLost:Connect(function(enter)
 	if enter then
-		if checkKey(keyBox.Text) then
-			unlockHub()
-		else
-			keyMsg.Text = "Wrong key. Try again."
-		end
+		tryKey()
 	end
 end)
 
 keyBtn.MouseEnter:Connect(function() tween(keyBtn, 0.12, { BackgroundColor3 = Color3.fromRGB(236, 236, 240) }) end)
 keyBtn.MouseLeave:Connect(function() tween(keyBtn, 0.12, { BackgroundColor3 = Color3.fromRGB(255, 255, 255) }) end)
 
+local unlockedBefore = false
 pcall(function()
 	if isfile("NoodleHubKey.txt") and readfile("NoodleHubKey.txt") == "ok" then
-		unlockHub()
+		unlockedBefore = true
 	end
 end)
+if unlockedBefore then
+	unlockHub()
+end
 
 _G.NoodleSiegeStop = function()
 	for id in pairs(flags) do
@@ -1190,4 +1240,4 @@ _G.NoodleSiegeStop = function()
 	updateStatusDot()
 end
 
-print("Noodle Hub: Siege v2.1 loaded")
+print("Noodle Hub: Siege v2.2 loaded")
