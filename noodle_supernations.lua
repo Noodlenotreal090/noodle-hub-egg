@@ -3,7 +3,7 @@ local Players=game:GetService("Players")
 local UIS=game:GetService("UserInputService")
 local RunService=game:GetService("RunService")
 local LP=Players.LocalPlayer
-local VERSION="1.0"
+local VERSION="1.1"
 
 -- keys
 local ALPHA="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -88,10 +88,18 @@ local function clearTags(tagmap)
 		tagmap[k]=nil
 	end
 end
+local function attr(name,default)
+	local v=LP:GetAttribute(name)
+	if v==nil then return default end
+	return v
+end
 
 -- state
 local T={gather=false,autoAll=false,infJump=false,playerEsp=false,objEsp=false}
-local Cfg={Range=16,Speed=16,Jump=50,Keywords="wood,stone,tree,rock,ore,iron,gold,copper,gather,chop,mine",ObjKeywords="wood,stone,tree,rock,ore,iron,gold,copper,town",EspRange=150}
+local Cfg={Range=16,Speed=16,Jump=50,
+	Keywords="harvest,pick,collect,corn,carrot,wheat,berry,berries,fiber,water,log",
+	ObjKeywords="berry bush,corn plant,carrot plant,wheat,water well,anvil,furnace,crafting table,storage box,town hall,cow,plant fiber,gate,wagon",
+	EspRange=150}
 local threads={}
 local infoByKey={}
 local function startThread(id,fn)
@@ -123,7 +131,8 @@ local function promptLoop(filtered)
 						local parent=d.Parent
 						if parent and parent:IsA("BasePart") then
 							local dist=(parent.Position-hrp.Position).Magnitude
-							if dist<=Cfg.Range and ((not filtered) or matchesAny(d.Name,words) or matchesAny(parent.Name,words)) then
+							local hit=(not filtered) or matchesAny(d.Name,words) or matchesAny(parent.Name,words) or matchesAny(d.ActionText,words) or matchesAny(d.ObjectText,words)
+							if dist<=Cfg.Range and hit then
 								table.insert(cache,{p=d,dist=dist})
 							end
 						end
@@ -150,7 +159,7 @@ local function playerEspLoop()
 					local tag=tags[pl]
 					if not tag or not tag.Parent then
 						tag=Instance.new("BillboardGui")
-						tag.Size=UDim2.fromOffset(130,30)
+						tag.Size=UDim2.fromOffset(140,30)
 						tag.AlwaysOnTop=true
 						tag.Adornee=hrp
 						tag.Parent=hrp
@@ -189,31 +198,40 @@ local function objEspLoop()
 			local words=wordList(Cfg.ObjKeywords)
 			local count=0
 			for _,d in ipairs(workspace:GetDescendants()) do
-				if count>=120 then break end
-				if d:IsA("BasePart") and matchesAny(d.Name,words) then
-					local dist=(d.Position-hrp.Position).Magnitude
-					if dist<=Cfg.EspRange then
-						count=count+1
-						seen[d]=true
-						local tag=tags[d]
-						if not tag or not tag.Parent then
-							tag=Instance.new("BillboardGui")
-							tag.Size=UDim2.fromOffset(90,20)
-							tag.AlwaysOnTop=true
-							tag.Adornee=d
-							tag.Parent=d
-							local lbl=Instance.new("TextLabel")
-							lbl.Size=UDim2.fromScale(1,1)
-							lbl.BackgroundTransparency=1
-							lbl.TextColor3=Color3.fromRGB(255,220,90)
-							lbl.Font=Enum.Font.GothamBold
-							lbl.TextSize=11
-							lbl.TextStrokeTransparency=0.3
-							lbl.Parent=tag
-							tags[d]=tag
+				if count>=140 then break end
+				if d:IsA("ProximityPrompt") and d.Enabled then
+					local part=d.Parent
+					if part and part:IsA("BasePart") and not seen[part] then
+						local hit=matchesAny(d.ObjectText,words) or matchesAny(d.ActionText,words) or matchesAny(part.Name,words)
+						if hit then
+							local dist=(part.Position-hrp.Position).Magnitude
+							if dist<=Cfg.EspRange then
+								count=count+1
+								seen[part]=true
+								local tag=tags[part]
+								if not tag or not tag.Parent then
+									tag=Instance.new("BillboardGui")
+									tag.Size=UDim2.fromOffset(130,30)
+									tag.AlwaysOnTop=true
+									tag.Adornee=part
+									tag.Parent=part
+									local lbl=Instance.new("TextLabel")
+									lbl.Size=UDim2.fromScale(1,1)
+									lbl.BackgroundTransparency=1
+									lbl.TextColor3=Color3.fromRGB(255,220,90)
+									lbl.Font=Enum.Font.GothamBold
+									lbl.TextSize=11
+									lbl.TextStrokeTransparency=0.3
+									lbl.Parent=tag
+									tags[part]=tag
+								end
+								local lbl=tag:FindFirstChildOfClass("TextLabel")
+								local nm=tostring(d.ObjectText or "")
+								if nm=="" then nm=part.Name end
+								local act=tostring(d.ActionText or "")
+								if lbl then lbl.Text=nm.." "..dist.."m\n"..act end
+							end
 						end
-						local lbl=tag:FindFirstChildOfClass("TextLabel")
-						if lbl then lbl.Text=d.Name.." "..math.floor(dist).."m" end
 					end
 				end
 			end
@@ -334,8 +352,8 @@ local gpage=pages.Gather
 addSection(gpage,"auto")
 addToggle(gpage,"gather","Auto Gather")
 addToggle(gpage,"autoAll","Auto Prompt (all)")
-addSection(gpage,"prompt name keywords")
-addTextBox(gpage,"wood,stone,tree...",Cfg.Keywords,function(txt) Cfg.Keywords=txt end)
+addSection(gpage,"prompt keywords (harvest, pick, water...)")
+addTextBox(gpage,"harvest,pick,collect...",Cfg.Keywords,function(txt) Cfg.Keywords=txt end)
 addSection(gpage,"range")
 local rngLbl=mk("TextLabel",{Size=UDim2.new(1,-6,0,18),BackgroundTransparency=1,Text="Range: "..Cfg.Range,TextColor3=Color3.fromRGB(170,170,185),Font=Enum.Font.Gotham,TextSize=12},gpage)
 addButtonRow(gpage,{"8","16","30","50"},function(i,label)
@@ -375,9 +393,9 @@ end)
 local vpage=pages.Visuals
 addSection(vpage,"esp")
 addToggle(vpage,"playerEsp","Player ESP")
-addToggle(vpage,"objEsp","Object ESP")
-addSection(vpage,"object keywords")
-addTextBox(vpage,"wood,stone,town...",Cfg.ObjKeywords,function(txt) Cfg.ObjKeywords=txt end)
+addToggle(vpage,"objEsp","Prompt ESP (objects)")
+addSection(vpage,"object keywords (berry bush, anvil...)")
+addTextBox(vpage,"berry bush,corn plant...",Cfg.ObjKeywords,function(txt) Cfg.ObjKeywords=txt end)
 addSection(vpage,"esp range")
 local espLbl=mk("TextLabel",{Size=UDim2.new(1,-6,0,18),BackgroundTransparency=1,Text="Range: "..Cfg.EspRange,TextColor3=Color3.fromRGB(170,170,185),Font=Enum.Font.Gotham,TextSize=12},vpage)
 addButtonRow(vpage,{"80","150","300","600"},function(i,label)
@@ -388,13 +406,17 @@ end)
 
 -- info page
 local ipage=pages.Info
-addSection(ipage,"live info")
+addSection(ipage,"live stats")
 local function addInfo(key,text)
-	local l=mk("TextLabel",{Size=UDim2.new(1,-6,0,32),BackgroundColor3=Color3.fromRGB(30,30,38),Text=text,TextColor3=Color3.fromRGB(230,230,240),Font=Enum.Font.Gotham,TextSize=13,TextXAlignment=Enum.TextXAlignment.Center},ipage)
+	local l=mk("TextLabel",{Size=UDim2.new(1,-6,0,30),BackgroundColor3=Color3.fromRGB(30,30,38),Text=text,TextColor3=Color3.fromRGB(230,230,240),Font=Enum.Font.Gotham,TextSize=13,TextXAlignment=Enum.TextXAlignment.Center},ipage)
 	corner(l,8)
 	infoByKey[key]=l
 	return l
 end
+addInfo("Job","Job: --")
+addInfo("Credits","Credits: --   Town Lv: --")
+addInfo("Vitals","Hunger: --   Stamina: --")
+addInfo("Age","Age: --   Powers: --")
 addInfo("FPS","FPS: --")
 addInfo("Players","Players: --")
 addInfo("Game","SuperNations  v"..VERSION)
@@ -481,6 +503,10 @@ task.spawn(function()
 		end
 	end)
 	while true do
+		if infoByKey.Job then infoByKey.Job.Text="Job: "..tostring(attr("Job","?")) end
+		if infoByKey.Credits then infoByKey.Credits.Text="Credits: "..tostring(attr("Credits",0)).."   Town Lv: "..tostring(attr("TownLevel",1)) end
+		if infoByKey.Vitals then infoByKey.Vitals.Text="Hunger: "..tostring(math.floor(tonumber(attr("Hunger",0)) or 0)).."   Stamina: "..tostring(math.floor(tonumber(attr("LocalStamina",0)) or 0)) end
+		if infoByKey.Age then infoByKey.Age.Text="Age: "..tostring(attr("AgeYears",0)).."   Powers: "..(attr("PowersUnlocked",false) and "yes" or "no") end
 		if infoByKey.FPS then infoByKey.FPS.Text="FPS: "..fps end
 		if infoByKey.Players then infoByKey.Players.Text="Players: "..#Players:GetPlayers() end
 		task.wait(0.5)
@@ -489,7 +515,6 @@ end)
 
 _G.NoodleSNStop=function()
 	for k in pairs(T) do T[k]=false end
-	setclipboard("")
 end
 
 print("Noodle Hub SuperNations loaded")
